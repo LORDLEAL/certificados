@@ -20,6 +20,8 @@
       --border: #cbd5e1;
       --success: #16a34a;
       --danger: #dc2626;
+      --report: #0f766e;
+      --report-hover: #0d9488;
     }
 
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -31,6 +33,13 @@
       color: white;
       padding: 20px 24px;
       border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .header-esq {
       display: flex;
       align-items: center;
       gap: 20px;
@@ -46,9 +55,24 @@
       flex-shrink: 0;
     }
     .header-texto h1 { margin: 0 0 4px 0; font-size: 1.5rem; }
-    .header-texto p { margin: 0; font-size: 1rem; font-weight: 500; opacity: 0.95; }
+    .header-texto p { margin: 0 0 2px 0; font-size: 1rem; font-weight: 500; opacity: 0.95; }
+    .header-autor { font-size: 0.9rem; font-weight: 600; opacity: 0.9; }
+    .btn-header-toggle {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-header-toggle:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-2.api-oculta { grid-template-columns: 1fr; }
     @media (max-width: 850px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .card {
@@ -106,6 +130,8 @@
     button.outline-btn:hover { background: #dbeafe; }
     button.success { background: var(--success); }
     button.success:hover { background: #15803d; }
+    button.report-btn { background: var(--report); }
+    button.report-btn:hover { background: var(--report-hover); }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* Área de Preview do Certificado (A4 Retrato 210mm x 297mm em 96 DPI -> 794px x 1123px) */
@@ -239,9 +265,20 @@
       padding: 10px 14px; background: #f1f5f9; border-radius: 6px; border-left: 4px solid var(--primary);
     }
     .aluno-info { font-size: 0.9rem; }
+    .aluno-envio-data { display: block; color: #475569; font-size: 0.78rem; margin-top: 2px; }
     .status-badge { font-size: 0.8rem; font-weight: bold; padding: 3px 8px; border-radius: 12px; background: #e2e8f0; }
     .status-ok { background: #dcfce7; color: #166534; }
     .status-erro { background: #fee2e2; color: #991b1b; }
+
+    .resumo-relatorio {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: #134e4a;
+    }
 
     footer {
       text-align: center;
@@ -256,14 +293,18 @@
 
 <div class="container">
   <header>
-    <img src="LOGO_mamae_alta.jpg" alt="Logo Mamãe - Associação de Assistência à Criança Santamarense" class="logo-topo" />
-    <div class="header-texto">
-      <h1>Emissor e Mala Direta de Certificados</h1>
-      <p>Núcleo: Departamento de Cursos Profissionalizantes</p>
+    <div class="header-esq">
+      <img src="LOGO_mamae_alta.jpg" alt="Logo Mamãe - Associação de Assistência à Criança Santamarense" class="logo-topo" />
+      <div class="header-texto">
+        <h1>Emissor e Mala Direta de Certificados</h1>
+        <p>Núcleo: Departamento de Cursos Profissionalizantes</p>
+        <div class="header-autor">Desenvolvido por Washington Leal</div>
+      </div>
     </div>
+    <button type="button" class="btn-header-toggle" id="btn-toggle-api" onclick="alternarCardApi()">Exibir API / E-mail</button>
   </header>
 
-  <div class="grid-2">
+  <div class="grid-2 api-oculta" id="grid-passo-1-2">
     <!-- Passo 1: Planilha e Modelo do Certificado -->
     <div class="card">
       <h2>1. Planilha e Modelo do Certificado</h2>
@@ -291,7 +332,7 @@
     </div>
 
     <!-- Passo 2: Configuração do Backend de Envio -->
-    <div class="card">
+    <div class="card" id="card-api" style="display: none;">
       <h2>2. Configuração de Envio (Backend API)</h2>
       <div class="hint" style="margin-bottom: 10px;">
         Informe a URL do seu servidor Node.js (ex.: <code>http://localhost:3000</code> em teste local ou <code>https://sua-api.onrender.com</code> em produção).
@@ -339,7 +380,10 @@
     <div class="btn-group">
       <button type="button" onclick="baixarTodosPDFs()" id="btn-baixar-todos" disabled>Baixar Todos os PDFs</button>
       <button type="button" class="success" onclick="enviarTodosEmails()" id="btn-enviar-todos" disabled>Disparar Mala Direta por E-mail</button>
+      <button type="button" class="report-btn" onclick="baixarRelatorioLoteXLSX()" id="btn-baixar-relatorio" style="display: none;">Baixar Relatório do Lote (.xlsx)</button>
     </div>
+
+    <div id="resumo-relatorio-box" class="resumo-relatorio" style="display: none;"></div>
 
     <div class="lista-alunos" id="lista-alunos">
       <div class="hint">Nenhuma planilha carregada ainda.</div>
@@ -357,8 +401,27 @@
   let pptxParagrafos = [];
   let htmlModeloBase = '';
   let imagemModeloUrl = '';
+  let historicoLote = [];
+  let infoUltimoLote = null;
 
   const CAMPOS_DESTAQUE = ['nome', 'cpf', 'curso', 'carga', 'carga_horaria', 'periodo'];
+
+  function alternarCardApi() {
+    const cardApi = document.getElementById('card-api');
+    const grid = document.getElementById('grid-passo-1-2');
+    const btn = document.getElementById('btn-toggle-api');
+    const estaOculto = cardApi.style.display === 'none';
+
+    if (estaOculto) {
+      cardApi.style.display = 'block';
+      grid.classList.remove('api-oculta');
+      btn.innerText = 'Ocultar API / E-mail';
+    } else {
+      cardApi.style.display = 'none';
+      grid.classList.add('api-oculta');
+      btn.innerText = 'Exibir API / E-mail';
+    }
+  }
 
   window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('api-url').value = localStorage.getItem('api_cert_url') || 'http://localhost:3000';
@@ -725,6 +788,11 @@
         })
         .filter(a => a.nome || a.email || a.cpf || a.curso);
 
+      historicoLote = [];
+      infoUltimoLote = null;
+      document.getElementById('btn-baixar-relatorio').style.display = 'none';
+      document.getElementById('resumo-relatorio-box').style.display = 'none';
+
       renderizarLista();
       atualizarPreview();
     };
@@ -749,6 +817,7 @@
         <div class="aluno-info">
           <strong>${a.nome || 'Sem Nome'}</strong> • ${a.email || 'Sem e-mail'}<br>
           <span style="color:#64748b; font-size:0.82rem;">CPF: ${a.cpf} | Curso: ${a.curso} (${a.carga_horaria}h)</span>
+          <span class="aluno-envio-data" id="envio-data-${idx}"></span>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
           <span class="status-badge" id="status-${idx}">Aguardando</span>
@@ -756,6 +825,101 @@
         </div>
       </div>
     `).join('');
+  }
+
+  function formatarDataHoraAtual() {
+    const agora = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(agora.getDate())}/${pad(agora.getMonth() + 1)}/${agora.getFullYear()} ${pad(agora.getHours())}:${pad(agora.getMinutes())}:${pad(agora.getSeconds())}`;
+  }
+
+  function formatarDataArquivo() {
+    const agora = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${agora.getFullYear()}-${pad(agora.getMonth() + 1)}-${pad(agora.getDate())}_${pad(agora.getHours())}-${pad(agora.getMinutes())}`;
+  }
+
+  function atualizarResumoRelatorio() {
+    const box = document.getElementById('resumo-relatorio-box');
+    if (!historicoLote.length || !infoUltimoLote) {
+      box.style.display = 'none';
+      return;
+    }
+
+    const enviados = historicoLote.filter(r => r.status === 'Enviado').length;
+    const erros = historicoLote.filter(r => r.status === 'Erro no envio').length;
+    const semEmail = historicoLote.filter(r => r.status === 'Sem e-mail').length;
+
+    box.style.display = 'block';
+    box.innerHTML = `
+      <strong>Relatório do Lote concluído em ${infoUltimoLote.fim}:</strong>
+      Total processado: <strong>${historicoLote.length}</strong> •
+      Enviados: <strong>${enviados}</strong> •
+      Com erro: <strong>${erros}</strong> •
+      Sem e-mail: <strong>${semEmail}</strong>.
+      Clique em <strong>Baixar Relatório do Lote (.xlsx)</strong> para salvar o arquivo único.
+    `;
+  }
+
+  function baixarRelatorioLoteXLSX() {
+    if (!historicoLote.length) {
+      alert('Nenhum envio foi executado neste lote ainda.');
+      return;
+    }
+    if (typeof XLSX === 'undefined') {
+      alert('Biblioteca XLSX não carregada.');
+      return;
+    }
+
+    const enviados = historicoLote.filter(r => r.status === 'Enviado').length;
+    const erros = historicoLote.filter(r => r.status === 'Erro no envio').length;
+    const semEmail = historicoLote.filter(r => r.status === 'Sem e-mail').length;
+
+    const dadosResumo = [
+      { Campo: 'Instituição', Valor: 'MAMÃE - Associação de Assistência à Criança Santamarense' },
+      { Campo: 'Início do Lote', Valor: infoUltimoLote ? infoUltimoLote.inicio : '' },
+      { Campo: 'Fim do Lote', Valor: infoUltimoLote ? infoUltimoLote.fim : formatarDataHoraAtual() },
+      { Campo: 'Total de Registros', Valor: historicoLote.length },
+      { Campo: 'Certificados Enviados', Valor: enviados },
+      { Campo: 'Erros no Envio', Valor: erros },
+      { Campo: 'Sem E-mail Cadastrado', Valor: semEmail }
+    ];
+
+    const dadosRegistros = historicoLote.map((item, i) => ({
+      Item: i + 1,
+      Nome: item.nome,
+      CPF: item.cpf,
+      Email: item.email,
+      Curso: item.curso,
+      Carga_Horaria: item.carga_horaria,
+      Periodo: item.periodo,
+      Status: item.status,
+      Data_Hora_Envio: item.data_hora_envio,
+      Observacao: item.observacao
+    }));
+
+    const wb = XLSX.utils.book_new();
+    const wsResumo = XLSX.utils.json_to_sheet(dadosResumo);
+    const wsRegistros = XLSX.utils.json_to_sheet(dadosRegistros);
+
+    wsResumo['!cols'] = [{ wch: 28 }, { wch: 52 }];
+    wsRegistros['!cols'] = [
+      { wch: 7 },
+      { wch: 30 },
+      { wch: 18 },
+      { wch: 30 },
+      { wch: 28 },
+      { wch: 16 },
+      { wch: 24 },
+      { wch: 16 },
+      { wch: 22 },
+      { wch: 32 }
+    ];
+
+    XLSX.utils.book_append_sheet(wb, wsResumo, 'Resumo_Lote');
+    XLSX.utils.book_append_sheet(wb, wsRegistros, 'Envios_Certificados');
+
+    XLSX.writeFile(wb, `Relatorio_Envio_Certificados_${formatarDataArquivo()}.xlsx`);
   }
 
   async function prepararParaPDF(aluno) {
@@ -848,16 +1012,38 @@
 
     const intervalo = Math.max(300, Number(document.getElementById('intervalo-ms').value) || 1200);
     const btnEnviar = document.getElementById('btn-enviar-todos');
+    const btnRelatorio = document.getElementById('btn-baixar-relatorio');
+
     btnEnviar.disabled = true;
+    btnRelatorio.style.display = 'none';
+    document.getElementById('resumo-relatorio-box').style.display = 'none';
+
+    historicoLote = [];
+    const inicioLote = formatarDataHoraAtual();
 
     for (let i = 0; i < alunos.length; i++) {
       const aluno = alunos[i];
       const badge = document.getElementById(`status-${i}`);
+      const envioDataEl = document.getElementById(`envio-data-${i}`);
       badge.className = 'status-badge';
 
       if (!aluno.email) {
+        const dataSemEmail = formatarDataHoraAtual();
         badge.innerText = 'Sem e-mail';
         badge.classList.add('status-erro');
+        if (envioDataEl) envioDataEl.innerText = `Registrado em: ${dataSemEmail}`;
+
+        historicoLote.push({
+          nome: aluno.nome || 'Sem Nome',
+          cpf: aluno.cpf || '',
+          email: '',
+          curso: aluno.curso || '',
+          carga_horaria: aluno.carga_horaria || '',
+          periodo: aluno.periodo || '',
+          status: 'Sem e-mail',
+          data_hora_envio: dataSemEmail,
+          observacao: 'Destinatário sem endereço de e-mail na planilha'
+        });
         continue;
       }
 
@@ -889,17 +1075,55 @@
           throw new Error(`Falha HTTP ${resposta.status}`);
         }
 
+        const dataEnviado = formatarDataHoraAtual();
         badge.innerText = 'Enviado!';
         badge.classList.add('status-ok');
+        if (envioDataEl) envioDataEl.innerText = `Enviado em: ${dataEnviado}`;
+
+        historicoLote.push({
+          nome: aluno.nome || 'Sem Nome',
+          cpf: aluno.cpf || '',
+          email: aluno.email,
+          curso: aluno.curso || '',
+          carga_horaria: aluno.carga_horaria || '',
+          periodo: aluno.periodo || '',
+          status: 'Enviado',
+          data_hora_envio: dataEnviado,
+          observacao: 'Certificado enviado com sucesso'
+        });
+
         await new Promise(r => setTimeout(r, intervalo));
       } catch (erro) {
         console.error(erro);
+        const dataErro = formatarDataHoraAtual();
         badge.innerText = 'Erro no envio';
         badge.classList.add('status-erro');
+        if (envioDataEl) envioDataEl.innerText = `Falha em: ${dataErro}`;
+
+        historicoLote.push({
+          nome: aluno.nome || 'Sem Nome',
+          cpf: aluno.cpf || '',
+          email: aluno.email,
+          curso: aluno.curso || '',
+          carga_horaria: aluno.carga_horaria || '',
+          periodo: aluno.periodo || '',
+          status: 'Erro no envio',
+          data_hora_envio: dataErro,
+          observacao: erro && erro.message ? erro.message : 'Falha ao enviar e-mail'
+        });
       }
     }
 
+    infoUltimoLote = {
+      inicio: inicioLote,
+      fim: formatarDataHoraAtual()
+    };
+
     btnEnviar.disabled = false;
+    if (historicoLote.length > 0) {
+      btnRelatorio.style.display = 'inline-block';
+      atualizarResumoRelatorio();
+    }
   }
 </script>
 
