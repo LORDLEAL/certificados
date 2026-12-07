@@ -53,7 +53,8 @@ app.post('/enviar-certificado', async (req, res) => {
       (carga_horaria ? `, carga horária de ${carga_horaria} horas` : '') +
       (periodo ? `, período ${periodo}` : '') + '.',
       '',
-      'Departamento de Cursos Profissionalizantes - Associação de Assistência à Criança Santamarense.'
+      'CCInter Clube da Turma Santa Terezinha.',
+      'Esta é uma mensagem automática; não responda a este e-mail. Em caso de dúvida, procure diretamente a secretaria.'
     ].join('\n');
 
     await transporter.sendMail({
